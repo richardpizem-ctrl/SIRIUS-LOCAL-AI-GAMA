@@ -6,7 +6,7 @@ GAMA is the mobile runtime in the SIRIUS LOCAL AI project. Its Android debug app
 | --- | --- |
 | Published runtime | [v3.4.0 release](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-GAMA/releases/tag/v3.4.0) |
 | Android test build on `main` | **0.1.3**, ARM64 debug APK. Two offline scenarios were verified on a physical phone. |
-| BETA integration | A GAMA-to-BETA query through ENVOY is a planned integration test. |
+| BETA integration | Same-PC Windows bridge manually verified with two approvals; Android-to-PC integration remains pending. |
 | iOS | The mobile architecture includes iOS as a target. This guide provides a verified test path for Android. |
 
 ## Quick Start
@@ -15,6 +15,16 @@ GAMA is the mobile runtime in the SIRIUS LOCAL AI project. Its Android debug app
 2. Install it on an ARM64 Android phone, enable airplane mode and turn off Wi-Fi.
 3. Open **SIRIUS GAMA**, enter **Pri akej teplote mrzne čistá voda?**, and tap **Opýtať sa**. Expect **0 °C** with USGS Water Science School as the source.
 4. See the [English tester guide](docs/ANDROID-OFFLINE-TESTING.md) or [slovenský návod](docs/ANDROID-OFFLINE-TESTING-SK.md) for the full test cases and expected outcomes.
+
+## GAMA–BETA bridge preview — verified 28 November 2026
+
+A Windows GAMA test panel queried the maintainer's updated BETA source installation on the **same PC**. After separate approvals to send the query and to release the result, GAMA displayed the local answer for `slnko` with the source label `BETA local KG`.
+
+The preview uses an authenticated loopback bridge, a server-side device policy and request-bound approvals with a maximum lifetime of 60 seconds. Requests are bound to the entity, action, target, device and session. The server rechecks permissions before releasing a one-time result. Pairing authenticates possession of a local secret; it does not authenticate the human user.
+
+Validation: **35 protocol tests and 26 HTTP/UI checks** passed in isolated copies. UI automation used programmed Yes/No choices; the maintainer then manually confirmed the successful `slnko` path in the installed applications. Rejection, expiry and replay protection have automated coverage. This does **not** establish Android-to-PC connectivity, LAN encryption, PIN/biometric verification or complete claim-level provenance.
+
+See [the Slovak setup and consent guide](GAMA-BETA-SUHLAS-SK.md). Pairing files and operational data must remain local and are not committed.
 
 ## Documentation
 
@@ -27,7 +37,7 @@ GAMA is the mobile runtime in the SIRIUS LOCAL AI project. Its Android debug app
 | Security and contributions | [Security policy](SECURITY.md), [security tutorial](SECURITY_TUTORIAL.md), [Security Family](GAMA_SECURITY_FAMILY.md), [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) |
 | Project status | [Changelog](CHANGELOG.md), [roadmap](GAMA_ROADMAP.md), [project vision](GAMA_VISION.md), [historical milestone](GAMA_MILESTONE_3.0.0-PRE_SUMMARY.md) |
 
-[BETA Windows Preview](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-BETA) uses its own local knowledge graphs and offers optional web lookups through ENVOY with user approval. The [Android guide](docs/ANDROID-OFFLINE-TESTING.md#how-beta-and-envoy-fit-in) describes the proposed first cross-device test. Follow [issue #42](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-GAMA/issues/42) for the broader integration work.
+[BETA Windows Preview](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-BETA) uses its own local knowledge graphs and offers optional web lookups through ENVOY with user approval. The [Android guide](docs/ANDROID-OFFLINE-TESTING.md#how-beta-and-envoy-fit-in) describes the proposed cross-device test; the Windows bridge result above does not close that work. Follow [issue #42](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-GAMA/issues/42) for the broader integration work.
 
 ## Project identity and license
 

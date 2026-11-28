@@ -1,11 +1,70 @@
 import json
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
 from runtime_mobile.core.event import MobileEvent
 from runtime_mobile.core.event_types import MobileEventTypes
+from runtime_mobile.envoy_client import create_beta_client
+from gama_bridge_protocol import BridgeError
+from runtime_mobile.knowledge_packs.kg_lookup import parse_school_question
 from runtime_mobile.main import create_runtime
-from runtime_mobile.envoy_client import lookup_beta_entity
+
+
+def format_result(result):
+    status = result.get("status")
+
+    if "help" in result:
+        return (
+            "Ahoj, som GAMA. Skús sa ma opýtať niečo zo školského balíka.\n\n"
+            "• Čo vytvára fotosyntéza?\n"
+            "• Povedz mi o aute\n"
+            "• Povedz mi o myši\n\n"
+            "Otázku napíš do poľa hore a stlač Enter alebo klikni na Odoslať. "
+            "Ak má slovo viac významov, ponúknem ti možnosti."
+        )
+
+    if status == "initialized":
+        return (
+            "Ahoj, som GAMA. Čo by si sa chcel dozvedieť?\n\n"
+            "Skús napríklad otázku „Čo vytvára fotosyntéza?“"
+        )
+
+    if status == "ok":
+        rows = result.get("results")
+        if rows is None and result.get("answer"):
+            rows = [result]
+
+        if rows:
+            answers = []
+            for row in rows:
+                answer = row["answer"]
+                if row.get("source"):
+                    answer += f"\nZdroj: {row['source']}"
+                answers.append(answer)
+            return "Našla som túto odpoveď:\n\n" + "\n\n".join(answers)
+
+    if status == "ambiguous":
+        return "Ktorý význam máš na mysli? Klikni na jednu z možností."
+
+    if status == "not_found":
+        return result.get("message") or "K tejto otázke som nenašla odpoveď."
+
+    if status == "unavailable":
+        return (
+            "Most BETA je teraz nedostupný. "
+            "Otázky zo školského balíka môžeš ďalej posielať cez Odoslať."
+        )
+
+    if status == "invalid_input":
+        return "Najprv napíš, čo chceš vyhľadať."
+
+    if result.get("reason") == "unknown_event":
+        return "Tejto otázke som nerozumela. Skús ju preformulovať alebo klikni na Pomoc."
+
+    if result.get("message"):
+        return result["message"]
+
+    return "Podrobnosti o tomto výsledku nájdeš pod prepínačom Technické detaily."
 
 
 def main():
@@ -13,6 +72,8 @@ def main():
     core = runtime["runtime_core"]
     router = runtime["nl_router"]
     startup = core.initialize()
+    ready = startup["status"] == "initialized"
+    beta_client = None
 
     window = tk.Tk()
     window.title("SIRIUS LOCAL AI GAMA – testovací panel")
@@ -21,51 +82,151 @@ def main():
     controls = ttk.Frame(window, padding=10)
     controls.pack(fill="x")
 
-    output = tk.Text(window, wrap="word", padx=10, pady=10)
+    input_row = ttk.Frame(window, padding=10)
+    input_row.pack(fill="x")
+
+    entry = ttk.Entry(input_row)
+    entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+
+    choices = ttk.Frame(window, padding=(10, 0, 10, 0))
+    output = tk.Text(window, wrap="word", padx=10, pady=10, state="disabled")
     output.pack(fill="both", expand=True)
 
-    def show(result):
+    details = tk.BooleanVar(master=window, value=False)
+    current_result = startup
+
+    def render():
+        if details.get():
+            text = json.dumps(current_result, ensure_ascii=False, indent=2)
+        else:
+            text = format_result(current_result)
+
+        output.configure(state="normal")
         output.delete("1.0", "end")
-        output.insert("1.0", json.dumps(result, ensure_ascii=False, indent=2))
+        output.insert("1.0", text)
+        output.configure(state="disabled")
+
+    def show(result, question=""):
+        nonlocal current_result
+        current_result = result
+
+        for button in choices.winfo_children():
+            button.destroy()
+        choices.pack_forget()
+
+        if result.get("status") == "ambiguous" and question:
+            parsed = parse_school_question(question)
+            if parsed:
+                entity, _ = parsed
+                question_without_mark = question.rstrip("?").rstrip()
+                prefix = question_without_mark[:-len(entity)]
+
+                for candidate in result["candidates"]:
+                    ttk.Button(
+                        choices,
+                        text=candidate,
+                        command=lambda name=candidate: submit_question(
+                            f"{prefix}{name}?"
+                        ),
+                    ).pack(side="left", padx=(0, 8), pady=(0, 8))
+
+                choices.pack(fill="x", before=output)
+
+        render()
+
+    def submit_question(text):
+        if beta_client is not None:
+            beta_client.cancel_local()
+        show(core.handle_event(router.route(text)), question=text)
+        entry.delete(0, tk.END)
+        entry.focus_set()
+
+    def submit(event=None):
+        text = entry.get().strip()
+        if text and ready:
+            submit_question(text)
+        return "break"
 
     def show_help():
         event = MobileEvent(MobileEventTypes.SHOW_HELP, source="windows_dev_panel")
         show(core.handle_event(event))
 
+    def show_runtime():
+        show(core.get_info())
+        if not details.get():
+            output.configure(state="normal")
+            output.delete("1.0", "end")
+            output.insert(
+                "1.0",
+                "GAMA je pripravená na otázky." if ready
+                else "GAMA sa nepodarilo pripraviť. Otvor Technické detaily.",
+            )
+            output.configure(state="disabled")
+
+    def submit_beta():
+        nonlocal beta_client
+        try:
+            if not ready:
+                raise BridgeError('runtime_unavailable')
+            if beta_client is None:
+                beta_client = create_beta_client(runtime['context'])
+            request = beta_client.prepare(entry.get())
+            rid = request['request_id']
+            first = messagebox.askyesno(
+                'Povoliť jeden dotaz do BETA?',
+                f"Akcia: čítanie slovenského grafu\nCieľ: BETA na tomto PC\n"
+                f"Pojem: {request['entity']}\nPlatnosť: najviac 60 sekúnd.\n\nOdoslať tento dotaz?",
+                parent=window,
+            )
+            result = beta_client.approve_send(rid, first)
+            if result.get('status') == 'result_ready':
+                second = messagebox.askyesno(
+                    'Sprístupniť výsledok BETA?',
+                    f"BETA pripravila výsledok pre pojem: {request['entity']}\n\n"
+                    'Povoliť jeho načítanie a zobrazenie?', parent=window,
+                )
+                result = beta_client.approve_result(rid, second)
+            if result.get('status') == 'denied':
+                result['message'] = 'Požiadavka bola odmietnutá. Výsledok sa nezobrazil.'
+            elif result.get('status') == 'not_found':
+                result['message'] = 'BETA nemá k tomuto pojmu lokálnu odpoveď.'
+            show(result)
+        except BridgeError as exc:
+            reason = str(exc)
+            messages = {
+                'pairing_required': 'GAMA a BETA ešte nemajú nastavené spárovanie na tomto PC.',
+                'permission_denied': 'Aktuálny profil nemá povolené čítanie z BETA.',
+                'consent_expired': 'Súhlas vypršal. Zadaj a potvrď novú požiadavku.',
+                'invalid_entity': 'Napíš pojem s dĺžkou od 1 do 120 znakov.',
+                'beta_unavailable': 'Most BETA je nedostupný. Skontroluj spustenie a spárovanie BETY.',
+            }
+            show({'status': 'blocked', 'reason': reason,
+                  'message': messages.get(reason, 'Požiadavka bola zastavená. Je potrebné nové zadanie a potvrdenie.')})
+
     help_button = ttk.Button(controls, text="Pomoc", command=show_help)
     help_button.pack(side="left", padx=(0, 8))
-    if startup["status"] != "initialized":
+    if not ready:
         help_button.state(["disabled"])
 
-    ttk.Button(
-        controls, text="Stav Runtime", command=lambda: show(core.get_info())
-    ).pack(side="left")
-
-    input_row = ttk.Frame(window, padding=10)
-    input_row.pack(fill="x", before=output)
-    entry = ttk.Entry(input_row)
-    entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
-
-    def submit(event=None):
-        text = entry.get().strip()
-        if text and startup["status"] == "initialized":
-            show(core.handle_event(router.route(text)))
-            entry.delete(0, tk.END)
-            entry.focus_set()
-        return "break"
+    ttk.Button(controls, text="Stav Runtime", command=show_runtime).pack(side="left")
+    ttk.Checkbutton(
+        controls, text="Technické detaily", variable=details, command=render
+    ).pack(side="right")
 
     send_button = ttk.Button(input_row, text="Odoslať", command=submit)
     send_button.pack(side="left")
 
-    def read_beta():
-        show(lookup_beta_entity(entry.get()))
+    ttk.Button(
+        input_row,
+        text="Čítať z BETA",
+        command=submit_beta,
+    ).pack(side="left", padx=(8, 0))
 
-    ttk.Button(input_row, text="Čítať z BETA", command=read_beta).pack(side="left", padx=(8, 0))
     for control in (entry, send_button):
         control.bind("<Return>", submit)
         control.bind("<KP_Enter>", submit)
-    entry.focus_set()
 
+    entry.focus_set()
     show(startup)
     window.mainloop()
 

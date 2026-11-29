@@ -2,17 +2,31 @@ name: GAMA Smoke Test
 
 on:
   workflow_dispatch:
-
+  pull_request:
+    paths: ["main.py", "buildozer.spec", "runtime_mobile/**", "modules/**", "tests/**", "gama_bridge_protocol.py", ".github/workflows/gama-smoke-test.yml"]
+  push:
+    paths: ["main.py", "buildozer.spec", "runtime_mobile/**", "modules/**", "tests/**", "gama_bridge_protocol.py", ".github/workflows/gama-smoke-test.yml"]
 permissions:
   contents: read
-
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run the mobile runtime smoke test
-        run: PYTHONPATH=. python3 -B tests/mobile_smoke_test.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check Android entry syntax without importing Kivy
+        run: python -B -c "import ast, pathlib; ast.parse(pathlib.Path('main.py').read_text(encoding='utf-8'))"
+      - name: Run the mobile runtime smoke test (dummy OCR)
+        run: PYTHONPATH=. python -B tests/mobile_smoke_test.py
+      - name: Run the existing request-bound consent tests
+        run: python -B -m unittest discover -s tests -p test_bridge_consent.py -v
+

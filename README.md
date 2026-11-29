@@ -5,16 +5,22 @@ GAMA is the mobile runtime in the SIRIUS LOCAL AI project. Its Android debug app
 | What | Version and status |
 | --- | --- |
 | Published runtime | [v3.4.0 release](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-GAMA/releases/tag/v3.4.0) |
-| Android test build on `main` | **0.1.3**, ARM64 debug APK. Two offline scenarios were verified on a physical phone. |
+| Android test build on `main` | **0.1.4**, ARM64 debug APK. Installed and checked on Redmi 13C; input visibility was verified with the software keyboard open. |
 | BETA integration | Same-PC Windows bridge manually verified with two approvals; Android-to-PC integration remains pending. |
 | iOS | The mobile architecture includes iOS as a target. This guide provides a verified test path for Android. |
 
 ## Quick Start
 
-1. Obtain `siriusgama-0.1.3-arm64-v8a-debug.apk` from the maintainer or follow the [build instructions](INSTALLATION.md).
+1. Obtain `siriusgama-0.1.4-arm64-v8a-debug.apk` from the maintainer or follow the [build instructions](INSTALLATION.md).
 2. Install it on an ARM64 Android phone, enable airplane mode and turn off Wi-Fi.
 3. Open **SIRIUS GAMA**, enter **Pri akej teplote mrzne čistá voda?**, and tap **Opýtať sa**. Expect **0 °C** with USGS Water Science School as the source.
 4. See the [English tester guide](docs/ANDROID-OFFLINE-TESTING.md) or [slovenský návod](docs/ANDROID-OFFLINE-TESTING-SK.md) for the full test cases and expected outcomes.
+
+## Work checkpoint — 29 November 2026
+
+Android **0.1.4** keeps the question field below the system bar, including when typing. The maintainer installed the ARM64 debug APK and checked the layout on Redmi 13C. Local photosynthesis and water answers were also checked; the maintainer reported an offline answer. The knowledge scope remains the small bundled school/water packs, not BETA's full graph.
+
+For the verified results, APK checksum, limitations and next steps, start with the [work checkpoint](docs/WORK-CHECKPOINT-20261129.md) and [offline transfer plan](docs/OFFLINE-TRANSFER-PLAN-SK.md). These distinguish implemented same-PC consent from the **planned** mobile-to-PC link and knowledge-pack updates without a new APK.
 
 ## GAMA–BETA bridge preview — verified 28 November 2026
 
@@ -42,3 +48,4 @@ See [the Slovak setup and consent guide](GAMA-BETA-SUHLAS-SK.md). Pairing files 
 ## Project identity and license
 
 SIRIUS LOCAL AI GAMA is independent software. It has no connection to Hengbot's Sirius robot, the GAMA Simulation Platform, or similarly named hardware products. The project is distributed under the [MIT License](LICENSE).
+

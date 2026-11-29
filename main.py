@@ -1,9 +1,11 @@
 from kivy.app import App
+from kivy.core.window import Window
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
+from kivy.utils import platform
 
 from runtime_mobile.main import create_runtime
 
@@ -16,7 +18,16 @@ class GamaApp(App):
         self.router = runtime["nl_router"]
         ready = self.core.initialize()["status"] == "initialized"
 
-        layout = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(12))
+        # Leave room below Android system chrome, including while typing.
+        top_padding = dp(16)
+        if platform == "android":
+            top_padding = dp(48)
+            Window.softinput_mode = "below_target"
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=[dp(16), top_padding, dp(16), dp(16)],
+            spacing=dp(12),
+        )
         self.question = TextInput(
             hint_text="Čo vytvára fotosyntéza?",
             multiline=False,

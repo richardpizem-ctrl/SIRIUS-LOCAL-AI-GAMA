@@ -1,5 +1,13 @@
 # GAMA changelog
 
+## Android debug 0.1.4 — 29 November 2026
+
+- Reserve 48 dp at the top on Android, keep the status bar visible and use `below_target` keyboard behavior.
+- Maintainer installed the debug APK on Redmi 13C and confirmed that the question remains visible with the software keyboard open.
+- Built from an isolated copy, preserving the original project during testing. Source patches were applied by the maintainer after validation.
+- Preserve the small bundled knowledge packs and the same-PC consent protocol; mobile-to-PC transfer is still pending.
+- Record verified results, limitations and the incremental offline knowledge-transfer plan in the [work checkpoint](docs/WORK-CHECKPOINT-20261129.md).
+
 ## Android debug 0.1.3 (main)
 
 - Added a Slovak water pack with sourced answers for freezing, boiling and condensation.
@@ -138,3 +146,4 @@ and full alignment with the 3.1.x event system.
 
 # 📌 Version 2.0.0 — (Stable Release)
 *(unchanged from original)*
+

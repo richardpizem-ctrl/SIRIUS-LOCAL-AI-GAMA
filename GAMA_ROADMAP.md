@@ -1,5 +1,7 @@
 # GAMA roadmap
 
+> Current status and next priority: [1 December checkpoint](docs/WORK-CHECKPOINT-20261201.md). Android 0.1.5 local import is verified; simplify receiving BETA knowledge next. Direct mobile-PC transport remains planned.
+
 ## Status and next milestones
 
 | Item | Status |

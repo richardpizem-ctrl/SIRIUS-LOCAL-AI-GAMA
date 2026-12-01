@@ -4,6 +4,7 @@
 # Author: Richard Pizem (SIRIUS LOCAL AI)
 # ============================================================
 
+from pathlib import Path
 from modules.security_module import SecurityModule
 from modules.vision_module import VisionModule
 from modules.knowledge_module import KnowledgeModule
@@ -50,7 +51,7 @@ class MobileRuntimeContext:
         self.lan_bridge = None
 
         # Knowledge Pack Manager
-        self.pack_manager = PackManager("runtime_mobile/knowledge_packs/data")
+        self.pack_manager = PackManager(str(Path(__file__).resolve().parents[1] / 'knowledge_packs' / 'data'))
 
     # ------------------------------------------------------------
     # Initialization

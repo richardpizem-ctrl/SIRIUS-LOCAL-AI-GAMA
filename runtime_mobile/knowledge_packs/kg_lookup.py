@@ -68,6 +68,10 @@ def parse_school_question(text: str):
 
 
 def query_school_graph(pack_manager, entity: str, relation: str) -> dict:
+    if hasattr(pack_manager, 'query_knowledge'):
+        transferred = pack_manager.query_knowledge(entity, relation, language='sk')
+        if transferred.get('status') != 'not_found':
+            return transferred
     kg = _get_graph(pack_manager, relation)
     if kg is None or kg.get("schema_version") != 1:
         return {"status": "error", "reason": "school_kg_unavailable"}
@@ -95,9 +99,14 @@ def query_school_graph(pack_manager, entity: str, relation: str) -> dict:
         }
 
     relation_ids = [
+        int(key) for key, label in kg['relations'].items()
+        if normalize(label) == normalize(relation)
+    ]
+    if not relation_ids:
+        relation_ids = [
         int(key) for key, label in kg["relations"].items()
         if without_accents(label) == without_accents(relation)
-    ]
+        ]
     not_found_message = "V školskom balíku som k tejto otázke nenašiel odpoveď."
     if not ids or len(relation_ids) != 1:
         return {

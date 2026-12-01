@@ -5,22 +5,22 @@ GAMA is the mobile runtime in the SIRIUS LOCAL AI project. Its Android debug app
 | What | Version and status |
 | --- | --- |
 | Published runtime | [v3.4.0 release](https://github.com/richardpizem-ctrl/SIRIUS-LOCAL-AI-GAMA/releases/tag/v3.4.0) |
-| Android test build on `main` | **0.1.4**, ARM64 debug APK. Installed and checked on Redmi 13C; input visibility was verified with the software keyboard open. |
-| BETA integration | Same-PC Windows bridge manually verified with two approvals; Android-to-PC integration remains pending. |
+| Android test build on `main` | **0.1.5**, ARM64 debug test APK. Local JSON import, sourced answers and offline reading checked on Redmi 13C; see the current checkpoint. |
+| BETA integration | Same-PC Windows consent bridge and local knowledge-pack import verified; direct Android-to-PC transport remains pending. |
 | iOS | The mobile architecture includes iOS as a target. This guide provides a verified test path for Android. |
 
 ## Quick Start
 
-1. Obtain `siriusgama-0.1.4-arm64-v8a-debug.apk` from the maintainer or follow the [build instructions](INSTALLATION.md).
+1. Obtain the Android **0.1.5 initfix test APK** from the maintainer or follow the [build instructions](INSTALLATION.md).
 2. Install it on an ARM64 Android phone, enable airplane mode and turn off Wi-Fi.
 3. Open **SIRIUS GAMA**, enter **Pri akej teplote mrzne čistá voda?**, and tap **Opýtať sa**. Expect **0 °C** with USGS Water Science School as the source.
 4. See the [English tester guide](docs/ANDROID-OFFLINE-TESTING.md) or [slovenský návod](docs/ANDROID-OFFLINE-TESTING-SK.md) for the full test cases and expected outcomes.
 
-## Work checkpoint — 29 November 2026
+## Work checkpoint - 1 December 2026
 
-Android **0.1.4** keeps the question field below the system bar, including when typing. The maintainer installed the ARM64 debug APK and checked the layout on Redmi 13C. Local photosynthesis and water answers were also checked; the maintainer reported an offline answer. The knowledge scope remains the small bundled school/water packs, not BETA's full graph.
+The Android **0.1.5 test build** imports a local knowledge JSON after preview and approval, saves it in app-private storage and answers from it offline. The maintainer verified this path on Redmi 13C. The Windows panel uses the same contract and persistent import logic. Existing knowledge packs remain available.
 
-For the verified results, APK checksum, limitations and next steps, start with the [work checkpoint](docs/WORK-CHECKPOINT-20261129.md) and [offline transfer plan](docs/OFFLINE-TRANSFER-PLAN-SK.md). These distinguish implemented same-PC consent from the **planned** mobile-to-PC link and knowledge-pack updates without a new APK.
+See the [current checkpoint and next step](docs/WORK-CHECKPOINT-20261201.md), [exchange format](docs/KNOWLEDGE-EXCHANGE-SK.md) and [Android import details](docs/ANDROID-IMPORT-015-SK.md). **Next:** simplify receiving BETA knowledge to one action, preview and approval, without manual file copying or searching. This simplified transfer and encrypted mobile-PC transport are still planned.
 
 ## GAMA–BETA bridge preview — verified 28 November 2026
 

@@ -1,5 +1,7 @@
 # GAMA work checkpoint — 29 November 2026
 
+> Stav k 1. decembru 2026: lokálny import a offline čítanie boli overené na Redmi 13C. Ďalší bod je jednoduché „Prevziať poznatky z BETY“ bez ručného kopírovania a hľadania súborov. [Aktuálny prehľad](WORK-CHECKPOINT-20261201.md).
+
 Start here when resuming work. The current priority is GAMA; BETA conversation work and MIDI integration remain separate workstreams.
 
 ## Implemented and checked

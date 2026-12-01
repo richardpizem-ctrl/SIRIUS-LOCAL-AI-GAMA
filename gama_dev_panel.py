@@ -1,6 +1,9 @@
 import json
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
+from pathlib import Path
+from gama_pack_import import ImportSession, attach_local_store
+from sirius_knowledge_exchange import ExchangeError
 
 from runtime_mobile.core.event import MobileEvent
 from runtime_mobile.core.event_types import MobileEventTypes
@@ -67,15 +70,18 @@ def format_result(result):
     return "Podrobnosti o tomto výsledku nájdeš pod prepínačom Technické detaily."
 
 
-def main():
+def main(window=None, *, run_loop=True, data_dir=None):
     runtime = create_runtime()
+    user_data = Path(data_dir) if data_dir is not None else Path(__file__).resolve().parent / 'private-data' / 'knowledge-packs'
+    local_store = attach_local_store(runtime['context'], user_data)
+    import_session = ImportSession(local_store, runtime['context'])
     core = runtime["runtime_core"]
     router = runtime["nl_router"]
     startup = core.initialize()
     ready = startup["status"] == "initialized"
     beta_client = None
 
-    window = tk.Tk()
+    window = window if window is not None else tk.Tk()
     window.title("SIRIUS LOCAL AI GAMA – testovací panel")
     window.geometry("640x420")
 
@@ -135,6 +141,7 @@ def main():
         render()
 
     def submit_question(text):
+        import_session.cancel()
         if beta_client is not None:
             beta_client.cancel_local()
         show(core.handle_event(router.route(text)), question=text)
@@ -203,12 +210,49 @@ def main():
             show({'status': 'blocked', 'reason': reason,
                   'message': messages.get(reason, 'Požiadavka bola zastavená. Je potrebné nové zadanie a potvrdenie.')})
 
+    def import_pack():
+        try:
+            if not ready:
+                raise ExchangeError('runtime_unavailable')
+            if beta_client is not None:
+                beta_client.cancel_local()
+            import_session.cancel()
+            selected = filedialog.askopenfilename(parent=window, title='Vyber lokálny balík z BETY',
+                initialdir=str(Path(__file__).resolve().parent / 'private-data' / 'import-inbox'),
+                filetypes=[('Znalostný balík JSON', '*.json')])
+            if not selected:
+                return
+            preview = import_session.prepare(selected)
+            replacement = (f"\nNahradí sa predchádzajúca snímka.\n"
+                f"Odoberie sa entít: {preview['removed_entities']}; vzťahov: {preview['removed_relations']}.\n"
+                if preview['previous_checksum'] is not None else '')
+            approved = messagebox.askyesno('Uložiť poznatky do GAMY?',
+                f"Súbor: {Path(selected).name}\nBalík: {preview['graph_id']}\n"
+                f"Jazyk: {preview['language'].upper()}\n"
+                f"Počet entít: {preview['entities']}\nPočet vzťahov: {preview['relations']}\n\n"
+                + replacement + 'Poznatky zostanú uložené aj po zatvorení aplikácie.\n'
+                'Vyberaj iba miestny balík, ktorého pôvod poznáš.\n\n'
+                'Uložiť tento balík?', parent=window)
+            show(import_session.approve(preview['request_id'], approved))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            import_session.cancel()
+            messages = {'permission_denied': 'Aktuálny profil nemá povolený import.',
+                'consent_expired': 'Potvrdenie vypršalo. Vyber balík znova.',
+                'previous_version_conflict': 'Uložené údaje sa zmenili. Vyber balík znova.',
+                'graph_identity_conflict': 'Pre tento jazyk je uložený iný graf. Import bol zastavený.'}
+            show({'status': 'error', 'reason': str(exc), 'message': messages.get(str(exc),
+                'Balík sa nepodarilo overiť alebo uložiť. Predchádzajúce poznatky zostali zachované.')})
+
     help_button = ttk.Button(controls, text="Pomoc", command=show_help)
     help_button.pack(side="left", padx=(0, 8))
     if not ready:
         help_button.state(["disabled"])
 
     ttk.Button(controls, text="Stav Runtime", command=show_runtime).pack(side="left")
+    import_button = ttk.Button(controls, text='Importovať balík', command=import_pack)
+    import_button.pack(side='left', padx=(8, 0))
+    if not ready:
+        import_button.state(['disabled'])
     ttk.Checkbutton(
         controls, text="Technické detaily", variable=details, command=render
     ).pack(side="right")
@@ -228,8 +272,12 @@ def main():
 
     entry.focus_set()
     show(startup)
-    window.mainloop()
+    if run_loop:
+        window.mainloop()
+    return {'window': window, 'runtime': runtime, 'import_pack': import_pack, 'entry': entry,
+            'submit': submit, 'output': output, 'local_store': local_store}
 
 
 if __name__ == "__main__":
     main()
+

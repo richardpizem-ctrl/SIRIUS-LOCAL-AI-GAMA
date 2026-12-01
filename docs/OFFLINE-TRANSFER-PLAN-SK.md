@@ -1,5 +1,7 @@
 # GAMA – plán offline prenosu poznatkov
 
+> Stav k 1. decembru 2026: lokálny import a offline čítanie boli overené na Redmi 13C. Ďalší bod je jednoduché „Prevziať poznatky z BETY“ bez ručného kopírovania a hľadania súborov. [Aktuálny prehľad](WORK-CHECKPOINT-20261201.md).
+
 Rozhodnutie Richarda z 29. novembra 2026. Ide o postupné overovanie a zavádzanie, nie o hotové funkcie ani záväzný termín. Aktuálny stav a výsledky sú v [pracovnom prehľade](WORK-CHECKPOINT-20261129.md).
 
 ## Požiadavky

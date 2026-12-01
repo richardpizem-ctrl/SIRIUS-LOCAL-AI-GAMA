@@ -16,12 +16,15 @@ This package is fully deterministic:
 - No eval/exec
 """
 
-from .vision_router import VisionRouter
-from .vision_sanitizer import VisionSanitizer
-from .vision_flow import VisionFlow
+# Export only implementations that exist in this package. The old initializer
+# named VisionRouter/VisionSanitizer/VisionFlow, whose modules were never present.
+from .vision_flow_detect import VisionFlowDetect
+from .vision_flow_fallback import VisionFlowFallback
+from .vision_flow_homework import VisionFlowHomework
+from .vision_flow_ocr import VisionFlowOCR
+from .vision_flow_scene import VisionFlowScene
 
 __all__ = [
-    "VisionRouter",
-    "VisionSanitizer",
-    "VisionFlow",
+    "VisionFlowDetect", "VisionFlowFallback", "VisionFlowHomework",
+    "VisionFlowOCR", "VisionFlowScene",
 ]

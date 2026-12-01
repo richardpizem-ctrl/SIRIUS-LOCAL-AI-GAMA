@@ -22,7 +22,9 @@ Modules included:
 """
 
 from .subject_detector import SubjectDetector
-from .problem_normalizer import ProblemNormalizer
+from .reasoning_normalizer import ReasoningNormalizer
+# Compatibility name retained for callers of the old package interface.
+ProblemNormalizer = ReasoningNormalizer
 from .reasoning_engine import ReasoningEngine
 from .knowledge_pack_integrator import KnowledgePackIntegrator
 from .explanation_generator import ExplanationGenerator
@@ -32,6 +34,7 @@ from .diagnostics_logger import DiagnosticsLogger
 __all__ = [
     "SubjectDetector",
     "ProblemNormalizer",
+    "ReasoningNormalizer",
     "ReasoningEngine",
     "KnowledgePackIntegrator",
     "ExplanationGenerator",
